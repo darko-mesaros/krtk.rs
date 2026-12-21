@@ -309,11 +309,11 @@ describe('KrtkRsStack', () => {
       });
     });
 
-    test('carves out behaviours for the API, assets, index and the legal pages', () => {
+    test('carves out behaviours for the API, assets, crawler policy and the legal pages', () => {
       const distributions = template.findResources('AWS::CloudFront::Distribution');
       const config = (Object.values(distributions)[0] as any).Properties.DistributionConfig;
       const patterns = config.CacheBehaviors.map((b: any) => b.PathPattern).sort();
-      expect(patterns).toEqual(['/?*', '/api/*', '/assets/*', '/auth/*', '/index.html', '/privacy', '/terms']);
+      expect(patterns).toEqual(['/?*', '/api/*', '/assets/*', '/auth/*', '/index.html', '/privacy', '/robots.txt', '/terms']);
     });
 
     // Regression guard for a live 404 on the apex. In a CloudFront path pattern '?'
@@ -333,13 +333,23 @@ describe('KrtkRsStack', () => {
       expect(indexBehavior.TargetOriginId).toBe(s3OriginId);
     });
 
-    test('/index.html is matched before the /?* catch-all', () => {
+    test('static carve-outs are matched before the /?* catch-all', () => {
       const distributions = template.findResources('AWS::CloudFront::Distribution');
       const config = (Object.values(distributions)[0] as any).Properties.DistributionConfig;
       const patterns = config.CacheBehaviors.map((b: any) => b.PathPattern);
 
       // CloudFront evaluates CacheBehaviors in array order.
       expect(patterns.indexOf('/index.html')).toBeLessThan(patterns.indexOf('/?*'));
+      expect(patterns.indexOf('/robots.txt')).toBeLessThan(patterns.indexOf('/?*'));
+    });
+
+    test('/robots.txt is routed to S3, not swallowed by the /?* catch-all', () => {
+      const distributions = template.findResources('AWS::CloudFront::Distribution');
+      const config = (Object.values(distributions)[0] as any).Properties.DistributionConfig;
+
+      const robotsBehavior = config.CacheBehaviors.find((b: any) => b.PathPattern === '/robots.txt');
+      expect(robotsBehavior).toBeDefined();
+      expect(robotsBehavior.TargetOriginId).toBe(config.DefaultCacheBehavior.TargetOriginId);
     });
 
     test('the 404 fallback points at a concrete object, not the bare root', () => {

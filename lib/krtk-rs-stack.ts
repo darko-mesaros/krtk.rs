@@ -583,6 +583,14 @@ export class KrtkRsStack extends cdk.Stack {
           cachePolicy: CachePolicy.CACHING_OPTIMIZED,
           originRequestPolicy: OriginRequestPolicy.CORS_S3_ORIGIN,
         },
+        // Same catch-all collision as /index.html: without this carve-out the
+        // crawler policy is looked up as a short-link id by visit_link.
+        '/robots.txt': {
+          origin: s3Origin,
+          viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+          originRequestPolicy: OriginRequestPolicy.CORS_S3_ORIGIN,
+        },
         // OAuth callback. MUST exist and MUST precede the '/?*' catch-all below.
         //
         // '/?*' routes to API Gateway and '?' matches exactly one character, so
