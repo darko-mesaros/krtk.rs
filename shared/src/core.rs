@@ -456,7 +456,10 @@ impl UrlShortener {
     ///
     /// The marker carries a `TtlExpiresAt` ~30 days out so markers self-expire in step
     /// with the log bucket's 30-day retention (a marker is useless once its object is
-    /// gone). It deliberately writes NO `SortKey` attribute, so the row never enters
+    /// gone). This only works because the table's TTL is enabled on `TtlExpiresAt`
+    /// (`lib/krtk-rs-stack.ts`); the attribute alone is inert, and omitting the table
+    /// TTL is how marker rows once accumulated to outnumber real links 3175-to-18.
+    /// It deliberately writes NO `SortKey` attribute, so the row never enters
     /// the `TimeStampIndex` GSI (whose partition key is `SortKey`) and therefore can
     /// never appear in `list_urls`. The `PROCESSED#` prefix also cannot collide with a
     /// real cuid2 link id (7 lowercase alphanumerics, no `#`).

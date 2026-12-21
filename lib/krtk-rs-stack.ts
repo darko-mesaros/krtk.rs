@@ -144,6 +144,12 @@ export class KrtkRsStack extends cdk.Stack {
         pointInTimeRecoveryEnabled: true,
       },
       deletionProtection: true,
+      // process_analytics writes idempotency markers (LinkId = "PROCESSED#<key>")
+      // into this same table with a TtlExpiresAt ~30 days out. Without TTL enabled
+      // on the table that attribute is inert and the markers accumulate forever:
+      // they outnumber real links within weeks and every scan pays for them.
+      // Real links carry no TtlExpiresAt, so they are unaffected.
+      timeToLiveAttribute: 'TtlExpiresAt',
     });
     linkDatabase.addGlobalSecondaryIndex({
       indexName: 'TimeStampIndex',
