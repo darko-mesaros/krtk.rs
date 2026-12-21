@@ -77,6 +77,18 @@ describe('KrtkRsStack', () => {
         ]),
       });
     });
+
+    test('expires process-analytics idempotency markers via TTL', () => {
+      // claim_log_object writes LinkId = "PROCESSED#<object-key>" with a
+      // TtlExpiresAt ~30 days out. TTL must be enabled on the TABLE for that
+      // attribute to mean anything; without it the markers accumulated forever
+      // and outnumbered real links 3175-to-18. Real links carry no TtlExpiresAt,
+      // so they are never expired.
+      template.hasResourceProperties('AWS::DynamoDB::GlobalTable', {
+        KeySchema: [{ AttributeName: 'LinkId', KeyType: 'HASH' }],
+        TimeToLiveSpecification: { AttributeName: 'TtlExpiresAt', Enabled: true },
+      });
+    });
   });
 
   describe('Lambda functions', () => {
